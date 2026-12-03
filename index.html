@@ -121,7 +121,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <ul class="tags"><li class="b"><button type="button" class="tg" data-t="Intelligence artificielle">Intelligence artificielle<span class="n"></span></button></li><li class="b"><button type="button" class="tg" data-t="L’univers">L’univers<span class="n"></span></button></li><li class="b"><button type="button" class="tg" data-t="Économie">Économie<span class="n"></span></button></li><li class="b"><button type="button" class="tg" data-t="Géopolitique">Géopolitique<span class="n"></span></button></li></ul>
 </section>
 
-<dialog id="dlg"><div class="dh"><h3 id="dt"></h3><button id="dx" type="button">Fermer</button></div><div id="tfeed"></div></dialog>
+<dialog id="dlg"><div class="dh"><h3 id="dt"></h3><button id="dx" type="button">Fermer</button></div><div id="dact"></div><div id="tfeed"></div></dialog>
 <details class="auth">
 <summary>Espace auteur</summary>
 <label for="tok">Clé GitHub (à enregistrer une seule fois sur cet appareil)</label>
@@ -181,7 +181,7 @@ function fill(box,key){
   t.textContent=ds;a.appendChild(t);
   if(p.text){var d=document.createElement("p");d.textContent=p.text;a.appendChild(d)}
   (p.photos||[]).forEach(function(s){var i=document.createElement("img");i.src=s;i.loading="lazy";i.alt="Photo du "+ds;a.appendChild(i)});
-  if(p.link&&/^https?:\/\//i.test(p.link)){var k=document.createElement("a");k.className="lk";k.href=p.link;k.target="_blank";k.rel="noopener noreferrer";k.textContent=p.linkLabel||"Voir le lien";a.appendChild(k)}
+  if(p.link&&/^(https?|forscore):\/\//i.test(p.link)){var k=document.createElement("a");k.className="lk";k.href=p.link;if(/^https?:/i.test(p.link)){k.target="_blank";k.rel="noopener noreferrer"}k.textContent=p.linkLabel||"Voir le lien";a.appendChild(k)}
   if(tok()){var x=document.createElement("button");x.type="button";x.className="del";x.textContent="Supprimer";x.onclick=function(){del(p,x)};a.appendChild(x)}
   box.appendChild(a);
  });
@@ -197,7 +197,7 @@ function render(){
 var sel=$("top"),o0=document.createElement("option");o0.value=o0.textContent="Au quotidien";sel.appendChild(o0);
 document.querySelectorAll(".tg").forEach(function(b){
  var o=document.createElement("option");o.value=o.textContent=b.dataset.t;sel.appendChild(o);
- b.onclick=function(){cur=b.dataset.t;$("dt").textContent=cur;render();$("dlg").showModal()};
+ b.onclick=function(){cur=b.dataset.t;$("dt").textContent=cur;var ac=$("dact");ac.textContent="";if(cur==="Baroque"){var f=document.createElement("a");f.className="lk";f.href="forscore://";f.textContent="Ouvrir forScore";ac.appendChild(f)}render();$("dlg").showModal()};
 });
 $("dx").onclick=function(){$("dlg").close()};
 $("dlg").addEventListener("close",function(){cur=""});
@@ -230,7 +230,7 @@ $("pub").onclick=async function(){
  var text=$("txt").value.trim(),files=$("pic").files,b=$("pub"),link=$("lnk").value.trim(),lbl=$("lbl").value.trim();
  if(!tok()){msg("Enregistrez d’abord votre clé.");return}
  if(!text&&!files.length&&!link){msg("Écrivez un texte, ajoutez une photo ou un lien.");return}
- if(link&&!/^https?:\/\//i.test(link)){msg("Le lien doit commencer par https://");return}
+ if(link&&!/^(https?|forscore):\/\//i.test(link)){msg("Le lien doit commencer par https://");return}
  b.disabled=true;
  try{
   var stamp=Date.now(),urls=[],local=[];

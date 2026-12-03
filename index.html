@@ -32,17 +32,37 @@ section>p{max-width:36rem;margin:0 0 1.25rem}
 .tags{display:flex;flex-wrap:wrap;gap:.5rem;margin:0;padding:0;list-style:none}
 .tags li{background:var(--tint);padding:.25rem .85rem;border-radius:999px;font-size:.95rem;font-weight:600}
 footer{padding:2rem 0 3rem;color:var(--mute);font-size:.9rem}
+
+.post{padding:1.25rem 0;border-bottom:1px solid var(--line)}
+.post:first-child{padding-top:0}
+.post time{display:block;font-weight:700;color:var(--accent);margin-bottom:.4rem;font-size:.95rem}
+.post p{margin:0 0 .75rem;white-space:pre-line;max-width:36rem}
+.post img{display:block;width:100%;max-width:36rem;border-radius:.75rem;margin:.6rem 0}
+.mute{color:var(--mute)}
+.auth{margin-top:2rem;font-size:.95rem}
+.auth summary{cursor:pointer;color:var(--mute);font-weight:600}
+.auth label{display:block;font-weight:600;margin-top:1rem}
+.auth textarea,.auth input{width:100%;font:inherit;padding:.7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--ink);margin-top:.35rem}
+.auth button{margin-top:.9rem;padding:.7rem 1.3rem;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font:700 1rem system-ui,sans-serif}
+.auth button:disabled{opacity:.5}
+.del{margin-top:.4rem;padding:.4rem .9rem;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--mute);font:600 .9rem system-ui,sans-serif}
+#st{margin:.9rem 0 0;color:var(--mute)}
 @media (prefers-reduced-motion:no-preference){.hero h1{animation:in .7s ease-out both}@keyframes in{from{opacity:0;transform:translateY(14px)}}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<nav aria-label="Navigation principale"><a href="#musique">Musique</a><a href="#duo">Mon duo</a><a href="#sport">Sport</a><a href="#loisirs">Loisirs</a><a href="#curiosites">Curiosités</a></nav>
+<nav aria-label="Navigation principale"><a href="#journal">Journal</a><a href="#musique">Musique</a><a href="#duo">Mon duo</a><a href="#sport">Sport</a><a href="#loisirs">Loisirs</a><a href="#curiosites">Curiosités</a></nav>
 
 <header class="hero">
 <h1>Site Web Perso</h1>
 <p>Hautbois et flûtes, chant choral, aviron sur la Seine, montagne et voyages, avec une curiosité constante pour l’IA, l’univers, l’économie et la géopolitique.</p>
 </header>
+
+<section id="journal">
+<h2>Au quotidien</h2>
+<div id="feed"></div>
+</section>
 
 <section id="musique">
 <h2>Musique</h2>
@@ -87,7 +107,116 @@ footer{padding:2rem 0 3rem;color:var(--mute);font-size:.9rem}
 <ul class="tags"><li>Intelligence artificielle</li><li>L’univers</li><li>Économie</li><li>Géopolitique</li></ul>
 </section>
 
+<details class="auth">
+<summary>Espace auteur</summary>
+<label for="tok">Clé GitHub (à enregistrer une seule fois sur cet appareil)</label>
+<input id="tok" type="password" autocomplete="off" placeholder="github_pat_…">
+<button id="saveTok" type="button">Enregistrer la clé</button>
+<label for="txt">Votre info du jour</label>
+<textarea id="txt" rows="4" placeholder="Ce matin, sortie d’aviron au club…"></textarea>
+<label for="pic">Photos</label>
+<input id="pic" type="file" accept="image/*" multiple>
+<button id="pub" type="button">Publier</button>
+<p id="st" role="status"></p>
+</details>
 <footer>© 2026 Florent</footer>
+<script>
+(function(){
+var OWNER="florentmouthon-netizen",REPO="AuQuotidien",BRANCH="main";
+var API="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/";
+function $(i){return document.getElementById(i)}
+function msg(t){$("st").textContent=t}
+function tok(){try{return localStorage.getItem("gh_tok")||""}catch(e){return ""}}
+var feed=$("feed"),posts=[];
+async function del(p,btn){
+ if(!confirm("Supprimer cette publication ?"))return;
+ btn.disabled=true;
+ try{
+  var cur=await gh("posts.json?ref="+BRANCH);
+  if(!cur.ok)throw new Error("lecture impossible ("+cur.status+")");
+  var j=await cur.json(),list=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,""))))),
+  hit=list.filter(function(x){return x.date===p.date})[0];
+  if(!hit)throw new Error("publication introuvable sur le site");
+  var rest=list.filter(function(x){return x.date!==p.date});
+  var w=await gh("posts.json","PUT",{message:"Suppression d’une info",content:btoa(unescape(encodeURIComponent(JSON.stringify(rest,null,1)))),sha:j.sha,branch:BRANCH});
+  if(!w.ok)throw new Error("suppression refusée ("+w.status+")");
+  for(var k=0;k<(hit.photos||[]).length;k++){
+   var f=await gh(hit.photos[k]+"?ref="+BRANCH);
+   if(f.ok){var fj=await f.json();await gh(hit.photos[k],"DELETE",{message:"Suppression d’une photo",sha:fj.sha,branch:BRANCH})}
+  }
+  posts=posts.filter(function(x){return x.date!==p.date});render();
+  msg("Supprimé. Le site public sera à jour dans une à deux minutes.");
+ }catch(e){btn.disabled=false;alert("Erreur : "+e.message)}
+}
+function render(){
+ feed.textContent="";
+ if(!posts.length){var e=document.createElement("p");e.className="mute";e.textContent="Aucune info pour l’instant.";feed.appendChild(e);return}
+ posts.forEach(function(p){
+  var a=document.createElement("article");a.className="post";
+  var t=document.createElement("time"),ds=new Date(p.date).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
+  t.textContent=ds;a.appendChild(t);
+  if(p.text){var d=document.createElement("p");d.textContent=p.text;a.appendChild(d)}
+  (p.photos||[]).forEach(function(s){var i=document.createElement("img");i.src=s;i.loading="lazy";i.alt="Photo du "+ds;a.appendChild(i)});
+  if(tok()){var x=document.createElement("button");x.type="button";x.className="del";x.textContent="Supprimer";x.onclick=function(){del(p,x)};a.appendChild(x)}
+  feed.appendChild(a);
+ });
+}
+fetch("posts.json?t="+Date.now()).then(function(r){return r.ok?r.json():[]}).then(function(j){posts=Array.isArray(j)?j:[];render()}).catch(render);
+if(tok())$("tok").placeholder="Clé enregistrée sur cet appareil";
+$("saveTok").onclick=function(){
+ var v=$("tok").value.trim();
+ if(!v){msg("Collez d’abord votre clé.");return}
+ try{localStorage.setItem("gh_tok",v)}catch(e){msg("Impossible d’enregistrer la clé sur cet appareil.");return}
+ $("tok").value="";$("tok").placeholder="Clé enregistrée sur cet appareil";msg("Clé enregistrée.");render();
+};
+function gh(path,method,body){
+ return fetch(API+path,{method:method||"GET",cache:"no-store",headers:{"Authorization":"Bearer "+tok(),"Accept":"application/vnd.github+json","Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+}
+function shrink(f){
+ return new Promise(function(ok,ko){
+  var u=URL.createObjectURL(f),i=new Image();
+  i.onload=function(){
+   var k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement("canvas");
+   c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);
+   c.getContext("2d").drawImage(i,0,0,c.width,c.height);
+   URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",0.82));
+  };
+  i.onerror=function(){ko(new Error("Photo illisible"))};
+  i.src=u;
+ });
+}
+$("pub").onclick=async function(){
+ var text=$("txt").value.trim(),files=$("pic").files,b=$("pub");
+ if(!tok()){msg("Enregistrez d’abord votre clé.");return}
+ if(!text&&!files.length){msg("Écrivez un texte ou ajoutez une photo.");return}
+ b.disabled=true;
+ try{
+  var stamp=Date.now(),urls=[],local=[];
+  for(var n=0;n<files.length;n++){
+   msg("Envoi de la photo "+(n+1)+" sur "+files.length+"…");
+   var d=await shrink(files[n]),path="photos/"+stamp+"-"+n+".jpg";
+   var r=await gh(path,"PUT",{message:"Photo "+stamp,content:d.split(",")[1],branch:BRANCH});
+   if(!r.ok)throw new Error("envoi refusé ("+r.status+"), vérifiez la clé");
+   urls.push(path);local.push(d);
+  }
+  msg("Publication…");
+  var cur=await gh("posts.json?ref="+BRANCH),sha,list=[];
+  if(cur.ok){var j=await cur.json();sha=j.sha;list=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,"")))))}
+  else if(cur.status!==404)throw new Error("lecture impossible ("+cur.status+")");
+  var post={date:new Date().toISOString(),text:text,photos:urls};
+  list.unshift(post);
+  var body={message:"Nouvelle info",content:btoa(unescape(encodeURIComponent(JSON.stringify(list,null,1)))),branch:BRANCH};
+  if(sha)body.sha=sha;
+  var w=await gh("posts.json","PUT",body);
+  if(!w.ok)throw new Error("publication refusée ("+w.status+")");
+  posts.unshift({date:post.date,text:text,photos:local});render();
+  $("txt").value="";$("pic").value="";
+  msg("Publié ! Le site public sera à jour dans une à deux minutes.");
+ }catch(e){msg("Erreur : "+e.message)}
+ b.disabled=false;
+};
+})();
+</script>
 </div>
 </body>
 </html>

@@ -194,10 +194,12 @@ function render(){
   b.querySelector(".n").textContent=n?" · "+n:"";
  });
 }
+var APPS={"Baroque":["forscore://","Ouvrir forScore"]};
+["Intelligence artificielle","L’univers","Économie","Géopolitique"].forEach(function(k){APPS[k]=["https://www.tiktok.com/","Ouvrir TikTok"]});
 var sel=$("top"),o0=document.createElement("option");o0.value=o0.textContent="Au quotidien";sel.appendChild(o0);
 document.querySelectorAll(".tg").forEach(function(b){
  var o=document.createElement("option");o.value=o.textContent=b.dataset.t;sel.appendChild(o);
- b.onclick=function(){cur=b.dataset.t;$("dt").textContent=cur;var ac=$("dact");ac.textContent="";if(cur==="Baroque"){var f=document.createElement("a");f.className="lk";f.href="forscore://";f.textContent="Ouvrir forScore";ac.appendChild(f)}render();$("dlg").showModal()};
+ b.onclick=function(){cur=b.dataset.t;$("dt").textContent=cur;var ac=$("dact");ac.textContent="";var A=APPS[cur];if(A){var f=document.createElement("a");f.className="lk";f.href=A[0];f.textContent=A[1];if(/^https?:/i.test(A[0])){f.target="_blank";f.rel="noopener noreferrer"}ac.appendChild(f)}render();$("dlg").showModal()};
 });
 $("dx").onclick=function(){$("dlg").close()};
 $("dlg").addEventListener("close",function(){cur=""});

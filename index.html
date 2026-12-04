@@ -50,6 +50,7 @@ dialog{width:min(40rem,92vw);max-height:85vh;border:0;border-radius:1rem;backgro
 dialog::backdrop{background:rgba(0,0,0,.55)}
 .dh{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem}
 .dh h3{font-size:1.5rem}
+.dh div{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
 .dh button{padding:.4rem .9rem;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font:600 .9rem system-ui,sans-serif}
 .auth{margin-top:2rem;font-size:.95rem}
 .auth summary{cursor:pointer;color:var(--mute);font-weight:600}
@@ -128,7 +129,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <ul class="tags"><li class="b"><button type="button" class="tg" data-t="Curiosités">Curiosités<span class="n"></span></button></li><li class="b"><button type="button" class="tg" data-t="Intelligence artificielle">Intelligence artificielle<span class="n"></span></button></li><li class="b"><button type="button" class="tg" data-t="L’univers">L’univers<span class="n"></span></button></li><li class="b"><button type="button" class="tg" data-t="Économie">Économie<span class="n"></span></button></li><li class="b"><button type="button" class="tg" data-t="Géopolitique">Géopolitique<span class="n"></span></button></li></ul>
 </section>
 
-<dialog id="dlg"><div class="dh"><h3 id="dt"></h3><button id="dx" type="button">Fermer</button></div><div id="dact"></div><div id="tfeed"></div></dialog>
+<dialog id="dlg"><div class="dh"><h3 id="dt"></h3><div><button id="dcp" type="button">Copier le lien</button><button id="dx" type="button">Fermer</button></div></div><div id="dact"></div><div id="tfeed"></div></dialog>
 <details class="auth">
 <summary>Espace auteur</summary>
 <label for="tok">Clé GitHub (à enregistrer une seule fois sur cet appareil)</label>
@@ -271,6 +272,12 @@ function shrink(f){
   i.src=u;
  });
 }
+function slug(l){return l.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
+document.querySelectorAll(".tg").forEach(function(b){b.addEventListener("click",function(){try{history.replaceState(null,"","#t-"+slug(b.dataset.t))}catch(e){}})});
+$("dlg").addEventListener("close",function(){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}});
+$("dcp").onclick=function(){var b=this;try{navigator.clipboard.writeText(SU+"#t-"+slug(cur)).then(function(){b.textContent="Lien copié";setTimeout(function(){b.textContent="Copier le lien"},1800)})}catch(e){}};
+function route(){var m=/^#t-(.+)$/.exec(location.hash);if(!m)return;var all=document.querySelectorAll(".tg");for(var i=0;i<all.length;i++){if(slug(all[i].dataset.t)===m[1]){if(!$("dlg").open)all[i].click();return}}}
+window.addEventListener("hashchange",route);route();
 $("pub").onclick=async function(){
  var text=$("txt").value.trim(),files=$("pic").files,b=$("pub"),docs=$("doc").files,bad=false,links=$("lnk").value.split("\n").map(function(l){l=l.trim();if(!l)return null;var i=l.lastIndexOf("|"),u=(i>=0?l.slice(i+1):l).trim(),t=i>=0?l.slice(0,i).trim():"";if(!/^(https?|forscore):\/\//i.test(u))bad=true;return {url:u,label:t||(/photos/i.test(u)?"Voir l’album photos":/^forscore/i.test(u)?"Ouvrir forScore":"Voir le lien")}}).filter(Boolean);
  if(!tok()){msg("Enregistrez d’abord votre clé.");return}

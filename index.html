@@ -211,7 +211,7 @@ var APPS={"Baroque":["forscore://","Ouvrir forScore"]};
 var sel=$("top"),o0=document.createElement("option");o0.value=o0.textContent="Au quotidien";sel.appendChild(o0);
 document.querySelectorAll(".tg").forEach(function(b){
  var o=document.createElement("option");o.value=o.textContent=b.dataset.t;sel.appendChild(o);
- b.onclick=function(){cur=b.dataset.t;$("dt").textContent=cur;var ac=$("dact");ac.textContent="";var A=APPS[cur];if(A){var f=document.createElement("a");f.className="lk";f.href=A[0];f.textContent=A[1];if(/^https?:/i.test(A[0])){f.target="_blank";f.rel="noopener noreferrer"}ac.appendChild(f)}render();$("dlg").showModal()};
+ b.onclick=function(){cur=b.dataset.t;$("dt").textContent=cur;var ac=$("dact");ac.textContent="";var A=APPS[cur];if(A){var f=document.createElement("a");f.className="lk";f.href=A[0];f.textContent=A[1];if(/^https?:/i.test(A[0])){f.target="_blank";f.rel="noopener noreferrer"}ac.appendChild(f)}var g=document.createElement("a");g.className="lk";g.href="https://photos.google.com/";g.target="_blank";g.rel="noopener noreferrer";g.textContent="Ouvrir Google Photos";ac.appendChild(g);render();$("dlg").showModal()};
 });
 $("dx").onclick=function(){$("dlg").close()};
 $("dlg").addEventListener("close",function(){cur=""});
